@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { downloadModel } from "@computa/shared";
+import { downloadModel, setModelPath } from "@computa/shared";
 import type { AppSettings } from "@computa/shared";
 
 interface Props {
@@ -31,7 +31,8 @@ export function SettingsView({
     setDownloading(true);
     setDownloadStatus(`Downloading ${name}...`);
     try {
-      await downloadModel(name);
+      const path = await downloadModel(name);
+      await setModelPath(path);
       await onUpdateSettings({ modelName: name });
       setDownloadStatus(`${name} model ready.`);
     } catch (e) {

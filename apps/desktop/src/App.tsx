@@ -31,6 +31,7 @@ function App() {
   return (
     <DictationView
       apiKey={apiKey}
+      provider={settings.provider}
       onOpenSettings={() => setView("settings")}
     />
   );
