@@ -1,8 +1,12 @@
 use computa_audio::AudioSource;
+use computa_transcribe::whisper::WhisperTranscriber;
+use computa_transcribe::Transcriber;
+use enigo::{Enigo, Keyboard, Settings};
+use std::sync::Arc;
 use tauri::ipc::Channel;
 use tauri::State;
 
-use crate::state::{AppState, RecordingHandle};
+use crate::state::{AppState, LocalRecordingHandle, RecordingHandle};
 
 #[tauri::command]
 pub fn start_recording(
@@ -72,6 +76,107 @@ pub fn stop_recording(state: State<'_, AppState>) -> Result<(), String> {
         let _ = thread.join();
     }
     Ok(())
+}
+
+#[tauri::command]
+pub fn start_local_recording(state: State<'_, AppState>) -> Result<(), String> {
+    let mut guard = state.local_recording.lock().unwrap();
+    if guard.is_some() {
+        return Err("already recording locally".into());
+    }
+
+    let buffer = Arc::new(std::sync::Mutex::new(Vec::<f32>::new()));
+    let buf_clone = Arc::clone(&buffer);
+    let (stop_tx, stop_rx) = std::sync::mpsc::channel::<()>();
+
+    let thread = std::thread::spawn(move || {
+        use computa_audio::mic::MicSource;
+        let mut mic = match MicSource::new() {
+            Ok(m) => m,
+            Err(e) => {
+                eprintln!("local recording thread: mic init failed: {e}");
+                return;
+            }
+        };
+        loop {
+            if stop_rx.try_recv().is_ok() {
+                break;
+            }
+            match mic.next_frame() {
+                Some(frame) => {
+                    buf_clone.lock().unwrap().extend(frame);
+                }
+                None => break,
+            }
+        }
+    });
+
+    *guard = Some(LocalRecordingHandle {
+        stop_tx,
+        buffer,
+        thread: Some(thread),
+    });
+
+    Ok(())
+}
+
+#[tauri::command]
+pub fn stop_local_recording(state: State<'_, AppState>) -> Result<String, String> {
+    let handle = {
+        let mut guard = state.local_recording.lock().unwrap();
+        guard.take().ok_or("not recording locally")?
+    };
+
+    let _ = handle.stop_tx.send(());
+    if let Some(thread) = handle.thread {
+        let _ = thread.join();
+    }
+
+    let samples = handle.buffer.lock().unwrap().clone();
+
+    let model_path = state
+        .model_path
+        .lock()
+        .unwrap()
+        .clone()
+        .ok_or("no whisper model configured — download one in Settings")?;
+
+    let transcriber =
+        WhisperTranscriber::new(std::path::Path::new(&model_path)).map_err(|e| format!("{e:?}"))?;
+
+    let text = transcriber
+        .transcribe(&samples)
+        .map_err(|e| format!("{e:?}"))?;
+
+    if !text.is_empty() {
+        let mut enigo = Enigo::new(&Settings::default()).map_err(|e| format!("enigo init: {e}"))?;
+        enigo.text(&text).map_err(|e| format!("enigo text: {e}"))?;
+    }
+
+    Ok(text)
+}
+
+#[tauri::command]
+pub fn download_model(name: String, app: tauri::AppHandle) -> Result<String, String> {
+    use tauri::Manager;
+    let data_dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
+    let models_dir = data_dir.join("models");
+    std::fs::create_dir_all(&models_dir).map_err(|e| e.to_string())?;
+
+    let model_file = models_dir.join(format!("ggml-{name}.bin"));
+    if model_file.exists() {
+        return Ok(model_file.to_string_lossy().to_string());
+    }
+
+    let url = format!("https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-{name}.bin");
+    let response = reqwest::blocking::get(&url).map_err(|e| format!("download failed: {e}"))?;
+    if !response.status().is_success() {
+        return Err(format!("download failed: HTTP {}", response.status()));
+    }
+    let bytes = response.bytes().map_err(|e| format!("read failed: {e}"))?;
+    std::fs::write(&model_file, &bytes).map_err(|e| format!("write failed: {e}"))?;
+
+    Ok(model_file.to_string_lossy().to_string())
 }
 
 #[cfg(test)]

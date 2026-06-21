@@ -5,6 +5,9 @@ export const Commands = {
   injectText: "inject_text",
   startRecording: "start_recording",
   stopRecording: "stop_recording",
+  startLocalRecording: "start_local_recording",
+  stopLocalRecording: "stop_local_recording",
+  downloadModel: "download_model",
 } as const;
 
 /** Arguments for the `inject_text` command (mirrors the Rust signature). */
@@ -28,4 +31,19 @@ export function startRecording(onAudio: Channel<Uint8Array>): Promise<number> {
 /** Stop the active recording. Rejects if not currently recording. */
 export function stopRecording(): Promise<void> {
   return invoke(Commands.stopRecording);
+}
+
+/** Start local mic capture; audio is buffered in Rust for Whisper transcription. */
+export function startLocalRecording(): Promise<void> {
+  return invoke(Commands.startLocalRecording);
+}
+
+/** Stop local recording, transcribe buffered audio, inject text at cursor. Returns transcript. */
+export function stopLocalRecording(): Promise<string> {
+  return invoke<string>(Commands.stopLocalRecording);
+}
+
+/** Download a named Whisper model (e.g. "tiny", "base") to the app data dir. Returns the path. */
+export function downloadModel(name: string): Promise<string> {
+  return invoke<string>(Commands.downloadModel, { name });
 }

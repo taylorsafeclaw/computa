@@ -48,6 +48,9 @@ pub fn run() {
             inject_text,
             commands::start_recording,
             commands::stop_recording,
+            commands::start_local_recording,
+            commands::stop_local_recording,
+            commands::download_model,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

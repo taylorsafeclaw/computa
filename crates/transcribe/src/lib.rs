@@ -1,8 +1,9 @@
 //! Transcription boundary for Computa.
 //!
-//! Real local inference (whisper-rs, Metal) lands in a follow-up plan. For now
-//! this crate defines the `Transcriber` trait so the rest of the app can be wired
-//! and tested against a mock, plus a `NullTranscriber` placeholder.
+//! `WhisperTranscriber` provides local inference via whisper-rs with optional
+//! Metal acceleration. `NullTranscriber` is a no-op placeholder for testing.
+
+pub mod whisper;
 
 /// Error returned by a [`Transcriber`].
 #[derive(Debug, PartialEq, Eq)]
