@@ -63,17 +63,15 @@ pub fn start_recording(
 
 #[tauri::command]
 pub fn stop_recording(state: State<'_, AppState>) -> Result<(), String> {
-    let mut guard = state.recording.lock().unwrap();
-    match guard.take() {
-        Some(handle) => {
-            let _ = handle.stop_tx.send(());
-            if let Some(thread) = handle.thread {
-                let _ = thread.join();
-            }
-            Ok(())
-        }
-        None => Err("not recording".into()),
+    let handle = {
+        let mut guard = state.recording.lock().unwrap();
+        guard.take().ok_or("not recording")?
+    };
+    let _ = handle.stop_tx.send(());
+    if let Some(thread) = handle.thread {
+        let _ = thread.join();
     }
+    Ok(())
 }
 
 #[cfg(test)]
