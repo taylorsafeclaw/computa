@@ -3,6 +3,8 @@ mod state;
 
 use enigo::{Enigo, Keyboard, Settings};
 use tauri::tray::TrayIconBuilder;
+use tauri::Emitter;
+use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
 
 use state::AppState;
 
@@ -18,14 +20,28 @@ fn inject_text(text: String) -> Result<(), String> {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    let hotkey = Shortcut::new(Some(Modifiers::META | Modifiers::SHIFT), Code::Space);
+
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
+        .plugin(
+            tauri_plugin_global_shortcut::Builder::new()
+                .with_handler(move |app, shortcut, event| {
+                    if *shortcut == hotkey && event.state() == ShortcutState::Pressed {
+                        let _ = app.emit("hotkey-toggle", ());
+                    }
+                })
+                .build(),
+        )
         .manage(AppState::default())
-        .setup(|app| {
+        .setup(move |app| {
             let _tray = TrayIconBuilder::new()
                 .icon(app.default_window_icon().unwrap().clone())
                 .tooltip("Computa")
                 .build(app)?;
+
+            app.global_shortcut().register(hotkey)?;
+
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
