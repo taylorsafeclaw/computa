@@ -1,8 +1,7 @@
 //! Audio capture boundary for Computa.
 //!
-//! Real microphone capture (cpal) lands in a follow-up plan. For now this crate
-//! defines the `AudioSource` trait (the seam consumers depend on) and a pure
-//! sample-conversion helper that downstream transcription needs.
+//! Provides the `AudioSource` trait and a cpal-backed `MicSource` for real
+//! microphone input, plus sample-conversion helpers for audio processing.
 
 pub mod mic;
 

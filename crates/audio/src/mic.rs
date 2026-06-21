@@ -14,6 +14,9 @@ pub fn f32_to_i16_bytes(samples: &[f32]) -> Vec<u8> {
 
 /// Downmixes interleaved multi-channel audio to mono by averaging channels.
 pub fn downmix_to_mono(interleaved: &[f32], channels: usize) -> Vec<f32> {
+    if channels == 0 {
+        return Vec::new();
+    }
     interleaved
         .chunks(channels)
         .map(|frame| frame.iter().sum::<f32>() / channels as f32)
