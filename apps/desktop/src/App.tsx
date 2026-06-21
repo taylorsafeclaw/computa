@@ -1,20 +1,30 @@
 import { useState } from "react";
 import { DictationView } from "./components/DictationView";
+import { SettingsView } from "./components/SettingsView";
+import { useSettings } from "./hooks/useSettings";
 import "./App.css";
 
 function App() {
   const [view, setView] = useState<"dictation" | "settings">("dictation");
-  // setApiKey will be wired in Task 7 (settings UI)
-  const [apiKey, setApiKey] = useState<string | null>(null);
-  void setApiKey; // suppress unused-var until Task 7 wires this up
+  const { apiKey, settings, loaded, setApiKey, updateSettings } = useSettings();
+
+  if (!loaded) {
+    return (
+      <main className="container">
+        <p>Loading...</p>
+      </main>
+    );
+  }
 
   if (view === "settings") {
     return (
-      <main className="container">
-        <h1>Settings</h1>
-        <p>Settings UI is wired in Task 7.</p>
-        <button onClick={() => setView("dictation")}>Back</button>
-      </main>
+      <SettingsView
+        apiKey={apiKey}
+        settings={settings}
+        onSetApiKey={setApiKey}
+        onUpdateSettings={updateSettings}
+        onBack={() => setView("dictation")}
+      />
     );
   }
 

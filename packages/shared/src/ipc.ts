@@ -9,7 +9,17 @@ export const Commands = {
   stopLocalRecording: "stop_local_recording",
   setModelPath: "set_model_path",
   downloadModel: "download_model",
+  getApiKey: "get_api_key",
+  setApiKey: "set_api_key",
+  getSettings: "get_settings",
+  setSettings: "set_settings",
 } as const;
+
+/** Persisted user settings (provider selection + active model). */
+export interface AppSettings {
+  provider: "cloud" | "local";
+  modelName: string;
+}
 
 /** Arguments for the `inject_text` command (mirrors the Rust signature). */
 export interface InjectTextArgs {
@@ -52,4 +62,24 @@ export function setModelPath(path: string): Promise<void> {
 /** Download a named Whisper model (e.g. "tiny", "base") to the app data dir. Returns the path. */
 export function downloadModel(name: string): Promise<string> {
   return invoke<string>(Commands.downloadModel, { name });
+}
+
+/** Read the Deepgram API key from the OS keychain. Returns null if not set. */
+export function getApiKey(): Promise<string | null> {
+  return invoke<string | null>(Commands.getApiKey);
+}
+
+/** Write (or clear) the Deepgram API key in the OS keychain. */
+export function setApiKey(key: string): Promise<void> {
+  return invoke(Commands.setApiKey, { key });
+}
+
+/** Read persisted settings from the app data dir. Returns defaults if not set. */
+export function getSettings(): Promise<AppSettings> {
+  return invoke<AppSettings>(Commands.getSettings);
+}
+
+/** Write settings to the app data dir. */
+export function setSettings(settings: AppSettings): Promise<void> {
+  return invoke(Commands.setSettings, { settings });
 }

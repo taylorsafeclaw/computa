@@ -1,4 +1,21 @@
+use serde::{Deserialize, Serialize};
 use std::sync::{Arc, Mutex};
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AppSettings {
+    pub provider: String,   // "cloud" or "local"
+    pub model_name: String, // e.g. "base", "small", "medium"
+}
+
+impl Default for AppSettings {
+    fn default() -> Self {
+        AppSettings {
+            provider: "cloud".into(),
+            model_name: "base".into(),
+        }
+    }
+}
 
 #[derive(Default)]
 #[allow(dead_code)]

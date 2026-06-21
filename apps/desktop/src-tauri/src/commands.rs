@@ -5,7 +5,7 @@ use std::sync::Arc;
 use tauri::ipc::Channel;
 use tauri::State;
 
-use crate::state::{AppState, LocalRecordingHandle, RecordingHandle};
+use crate::state::{AppSettings, AppState, LocalRecordingHandle, RecordingHandle};
 
 #[tauri::command]
 pub fn start_recording(
@@ -181,6 +181,50 @@ pub fn download_model(name: String, app: tauri::AppHandle) -> Result<String, Str
     std::fs::write(&model_file, &bytes).map_err(|e| format!("write failed: {e}"))?;
 
     Ok(model_file.to_string_lossy().to_string())
+}
+
+#[tauri::command]
+pub fn get_api_key() -> Result<Option<String>, String> {
+    let entry = keyring::Entry::new("computa", "deepgram-api-key").map_err(|e| e.to_string())?;
+    match entry.get_password() {
+        Ok(key) => Ok(Some(key)),
+        Err(keyring::Error::NoEntry) => Ok(None),
+        Err(e) => Err(e.to_string()),
+    }
+}
+
+#[tauri::command]
+pub fn set_api_key(key: String) -> Result<(), String> {
+    let entry = keyring::Entry::new("computa", "deepgram-api-key").map_err(|e| e.to_string())?;
+    if key.is_empty() {
+        let _ = entry.delete_credential();
+    } else {
+        entry.set_password(&key).map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
+#[tauri::command]
+pub fn get_settings(app: tauri::AppHandle) -> Result<AppSettings, String> {
+    use tauri::Manager;
+    let data_dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
+    let settings_path = data_dir.join("settings.json");
+    if !settings_path.exists() {
+        return Ok(AppSettings::default());
+    }
+    let contents = std::fs::read_to_string(&settings_path).map_err(|e| e.to_string())?;
+    serde_json::from_str(&contents).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn set_settings(settings: AppSettings, app: tauri::AppHandle) -> Result<(), String> {
+    use tauri::Manager;
+    let data_dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
+    std::fs::create_dir_all(&data_dir).map_err(|e| e.to_string())?;
+    let settings_path = data_dir.join("settings.json");
+    let json = serde_json::to_string_pretty(&settings).map_err(|e| e.to_string())?;
+    std::fs::write(&settings_path, json).map_err(|e| e.to_string())?;
+    Ok(())
 }
 
 #[cfg(test)]

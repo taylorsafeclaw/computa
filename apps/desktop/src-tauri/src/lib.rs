@@ -58,6 +58,10 @@ pub fn run() {
             commands::stop_local_recording,
             commands::set_model_path,
             commands::download_model,
+            commands::get_api_key,
+            commands::set_api_key,
+            commands::get_settings,
+            commands::set_settings,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
