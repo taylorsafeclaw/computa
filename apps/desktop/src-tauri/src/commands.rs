@@ -197,7 +197,10 @@ pub fn get_api_key() -> Result<Option<String>, String> {
 pub fn set_api_key(key: String) -> Result<(), String> {
     let entry = keyring::Entry::new("computa", "deepgram-api-key").map_err(|e| e.to_string())?;
     if key.is_empty() {
-        let _ = entry.delete_credential();
+        match entry.delete_credential() {
+            Ok(()) | Err(keyring::Error::NoEntry) => {}
+            Err(e) => return Err(e.to_string()),
+        }
     } else {
         entry.set_password(&key).map_err(|e| e.to_string())?;
     }
