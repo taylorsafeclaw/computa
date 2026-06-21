@@ -4,6 +4,8 @@
 //! defines the `AudioSource` trait (the seam consumers depend on) and a pure
 //! sample-conversion helper that downstream transcription needs.
 
+pub mod mic;
+
 /// A source of mono f32 PCM audio frames at a known sample rate.
 pub trait AudioSource {
     /// Sample rate in Hz of frames returned by [`AudioSource::next_frame`].
