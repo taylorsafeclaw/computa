@@ -1,7 +1,6 @@
 use computa_audio::AudioSource;
 use computa_transcribe::whisper::WhisperTranscriber;
 use computa_transcribe::Transcriber;
-use enigo::{Enigo, Keyboard, Settings};
 use std::sync::Arc;
 use tauri::ipc::Channel;
 use tauri::State;
@@ -149,11 +148,16 @@ pub fn stop_local_recording(state: State<'_, AppState>) -> Result<String, String
         .map_err(|e| format!("{e:?}"))?;
 
     if !text.is_empty() {
-        let mut enigo = Enigo::new(&Settings::default()).map_err(|e| format!("enigo init: {e}"))?;
-        enigo.text(&text).map_err(|e| format!("enigo text: {e}"))?;
+        crate::do_inject_text(&text)?;
     }
 
     Ok(text)
+}
+
+#[tauri::command]
+pub fn set_model_path(path: String, state: State<'_, AppState>) -> Result<(), String> {
+    *state.model_path.lock().unwrap() = Some(path);
+    Ok(())
 }
 
 #[tauri::command]

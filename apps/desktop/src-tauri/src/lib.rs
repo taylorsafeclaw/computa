@@ -8,14 +8,20 @@ use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut,
 
 use state::AppState;
 
-#[tauri::command]
-fn inject_text(text: String) -> Result<(), String> {
+/// Inject `text` at the current cursor position using the OS accessibility API.
+/// Shared by the `inject_text` Tauri command and `stop_local_recording`.
+pub(crate) fn do_inject_text(text: &str) -> Result<(), String> {
     if text.is_empty() {
         return Err("inject_text: empty text".into());
     }
     let mut enigo = Enigo::new(&Settings::default()).map_err(|e| format!("enigo init: {e}"))?;
-    enigo.text(&text).map_err(|e| format!("enigo text: {e}"))?;
+    enigo.text(text).map_err(|e| format!("enigo text: {e}"))?;
     Ok(())
+}
+
+#[tauri::command]
+fn inject_text(text: String) -> Result<(), String> {
+    do_inject_text(&text)
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -50,6 +56,7 @@ pub fn run() {
             commands::stop_recording,
             commands::start_local_recording,
             commands::stop_local_recording,
+            commands::set_model_path,
             commands::download_model,
         ])
         .run(tauri::generate_context!())
@@ -58,16 +65,16 @@ pub fn run() {
 
 #[cfg(test)]
 mod tests {
-    use super::inject_text;
+    use super::do_inject_text;
 
     #[test]
     fn inject_text_rejects_empty() {
-        assert!(inject_text(String::new()).is_err());
+        assert!(do_inject_text("").is_err());
     }
 
     #[test]
     fn inject_text_accepts_nonempty() {
         // May fail without Accessibility permission — that's expected.
-        let _ = inject_text("hello".into());
+        let _ = do_inject_text("hello");
     }
 }

@@ -7,6 +7,7 @@ export const Commands = {
   stopRecording: "stop_recording",
   startLocalRecording: "start_local_recording",
   stopLocalRecording: "stop_local_recording",
+  setModelPath: "set_model_path",
   downloadModel: "download_model",
 } as const;
 
@@ -41,6 +42,11 @@ export function startLocalRecording(): Promise<void> {
 /** Stop local recording, transcribe buffered audio, inject text at cursor. Returns transcript. */
 export function stopLocalRecording(): Promise<string> {
   return invoke<string>(Commands.stopLocalRecording);
+}
+
+/** Set the path to the Whisper model file that local transcription should use. */
+export function setModelPath(path: string): Promise<void> {
+  return invoke(Commands.setModelPath, { path });
 }
 
 /** Download a named Whisper model (e.g. "tiny", "base") to the app data dir. Returns the path. */
