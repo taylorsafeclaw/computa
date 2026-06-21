@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { listen } from "@tauri-apps/api/event";
 import { Channel } from "@tauri-apps/api/core";
-import { startRecording, stopRecording } from "@computa/shared";
+import { Events, startRecording, stopRecording } from "@computa/shared";
 
 export function useRecording() {
   const [isRecording, setIsRecording] = useState(false);
@@ -29,7 +29,7 @@ export function useRecording() {
   }, []);
 
   useEffect(() => {
-    const unlisten = listen("hotkey-toggle", () => {
+    const unlisten = listen(Events.hotkeyToggle, () => {
       if (isRecording) {
         stop();
       } else {
