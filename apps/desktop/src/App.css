@@ -47,3 +47,38 @@ h1 {
     color: #aaa;
   }
 }
+
+.status-indicator {
+  font-size: 1.2rem;
+  padding: 1rem;
+  border-radius: 8px;
+  background: var(--bg-secondary, #f0f0f0);
+  margin: 1rem 0;
+  text-align: center;
+}
+
+.status-indicator.recording {
+  background: #fee;
+  color: #c00;
+  animation: pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.6; }
+}
+
+.interim-text {
+  font-style: italic;
+  color: #666;
+  margin: 0.5rem 0;
+}
+
+.warning {
+  color: #a60;
+  font-size: 0.9rem;
+}
+
+.settings-btn {
+  margin-top: 1rem;
+}

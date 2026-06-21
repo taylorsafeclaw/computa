@@ -10,6 +10,12 @@ importers:
 
   apps/desktop:
     dependencies:
+      '@computa/deepgram':
+        specifier: workspace:*
+        version: link:../../packages/deepgram
+      '@computa/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
       '@tauri-apps/api':
         specifier: ^2
         version: 2.11.0

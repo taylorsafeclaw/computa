@@ -1,5 +1,7 @@
 /** Options for a Deepgram live-streaming connection. */
 export interface DeepgramStreamOptions {
+  /** Deepgram API key, passed as the `token` query parameter. */
+  apiKey: string;
   model?: string;
   language?: string;
   /** Audio sample rate in Hz (must match the PCM frames sent from Rust). */
@@ -20,6 +22,7 @@ export function buildDeepgramUrl(opts: DeepgramStreamOptions): string {
     channels: String(opts.channels ?? 1),
     model: opts.model ?? "nova-2",
     interim_results: String(opts.interimResults ?? true),
+    token: opts.apiKey,
   });
   if (opts.language) params.set("language", opts.language);
   return `${LISTEN_ENDPOINT}?${params.toString()}`;
